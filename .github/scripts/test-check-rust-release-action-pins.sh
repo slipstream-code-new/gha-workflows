@@ -27,3 +27,8 @@ if ! awk '
   echo 'shared workflow does not select the release-plz CLI version supported by the pinned action' >&2
   exit 1
 fi
+
+if [ "$(grep -c 'version: 2.38.1' .github/workflows/rust-release-plz.yml)" -ne 2 ]; then
+  echo 'shared workflow must pin the 1Password CLI version for both release jobs' >&2
+  exit 1
+fi
