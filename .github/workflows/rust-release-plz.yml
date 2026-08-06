@@ -3,10 +3,10 @@ name: Rust release-plz
 # Reusable two-phase release-plz workflow: a `release-pr` job that keeps a
 # version-bump/changelog PR up to date on every push to main, and a `release`
 # job that publishes to the cargo registry and cuts a GitHub release once a
-# release PR has been merged. The two jobs run independently (no `needs:`
-# between them, matching release-plz's own recommended layout) because
-# `release-plz release-pr`/`release-plz release` are both idempotent: a job
-# run that finds nothing new to do is a no-op rather than an error.
+# release PR has been merged. The release PR job waits for the publish job so
+# it observes the registry after any newly merged versions have been
+# published. Without that ordering, it can compare the merged manifests with
+# stale registry data and immediately open a duplicate release PR.
 #
 # Git-write auth uses a PAT loaded from the shared 1Password Github Secrets
 # vault. Consuming workflows never pass a git-write token in. Commits (and tags)
@@ -58,6 +58,7 @@ on:
 jobs:
   release-pr:
     name: release-plz PR
+    needs: release
     runs-on: ${{ inputs.runs-on }}
     permissions:
       contents: write
