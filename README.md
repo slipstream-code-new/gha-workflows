@@ -14,7 +14,10 @@ see the migration plan for the full rationale):
   `superfly/flyctl-actions/setup-flyctl` + `flyctl deploy --remote-only`.
 - `.github/workflows/rust-release-plz.yml` — reusable `workflow_call` workflow
   for the release-plz PR + publish two-phase pattern, parameterized by crate
-  path(s) and registry.
+  path(s) and registry. Its optional `version-overrides` input accepts
+  release-plz `set-version` arguments such as
+  `crate-a@1.2.0 crate-b@1.2.0` for manually selected releases; leaving it
+  empty preserves release-plz's normal semantic-version calculation.
 - `.github/actions/release-sign-commit` — composite action for the SSH-signed,
   conventional-commit-driven release version-bump pattern.
 

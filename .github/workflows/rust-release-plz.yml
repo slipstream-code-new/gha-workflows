@@ -37,6 +37,15 @@ on:
         required: false
         type: string
         default: "0.3.159"
+      version-overrides:
+        description: >-
+          Optional release-plz set-version arguments, separated by spaces
+          (for example: crate-a@1.2.0 crate-b@1.2.0). Use only for an
+          explicitly requested release; leave empty for normal semver
+          calculation.
+        required: false
+        type: string
+        default: ""
       runs-on:
         description: Runner label both jobs execute on.
         required: false
@@ -113,6 +122,34 @@ jobs:
           # though release-plz-action's own "configure git user from token"
           # step runs `git config --global user.name/email` again later in
           # this job.
+
+      - name: Install cargo-binstall for version override
+        if: inputs.version-overrides != ''
+        uses: cargo-bins/cargo-binstall@30b5ca8b54e1dcffd9548bc87ede1531310fdc67 # v1.20.0
+        env:
+          BINSTALL_VERSION: 1.20.0
+
+      - name: Install release-plz for version override
+        if: inputs.version-overrides != ''
+        shell: bash
+        env:
+          RELEASE_PLZ_VERSION: ${{ inputs.release-plz-version }}
+        run: |
+          cargo-binstall \
+            "release-plz@${RELEASE_PLZ_VERSION}" \
+            --force \
+            --strategies=crate-meta-data,compile \
+            --no-confirm
+
+      - name: Apply release version override
+        if: inputs.version-overrides != ''
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          VERSION_OVERRIDES: ${{ inputs.version-overrides }}
+        run: |
+          read -r -a version_overrides <<< "$VERSION_OVERRIDES"
+          release-plz set-version "${version_overrides[@]}"
 
       - name: Run release-plz release-pr
         uses: MarcoIeni/release-plz-action@e8792575c7f2366cf6ff3ccc33ead9ace5b691c7 # v0.5.130
