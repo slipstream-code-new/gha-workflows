@@ -37,12 +37,11 @@ on:
         required: false
         type: string
         default: "0.3.159"
-      version-overrides:
+      workspace-version:
         description: >-
-          Optional release-plz set-version arguments, separated by spaces
-          (for example: crate-a@1.2.0 crate-b@1.2.0). Use only for an
-          explicitly requested release; leave empty for normal semver
-          calculation.
+          Optional exact Cargo workspace version to apply before release-plz
+          prepares its release PR. Use only for an explicitly requested
+          release; leave empty for normal semver calculation.
         required: false
         type: string
         default: ""
@@ -123,33 +122,20 @@ jobs:
           # step runs `git config --global user.name/email` again later in
           # this job.
 
-      - name: Install cargo-binstall for version override
-        if: inputs.version-overrides != ''
-        uses: cargo-bins/cargo-binstall@30b5ca8b54e1dcffd9548bc87ede1531310fdc67 # v1.20.0
-        env:
-          BINSTALL_VERSION: 1.20.0
+      - name: Install cargo-edit for workspace version override
+        if: inputs.workspace-version != ''
+        uses: taiki-e/install-action@0631aa6515c7d545823c67cfae7ef4fc7f490154 # v2.81.8
+        with:
+          tool: cargo-edit@0.13.11
 
-      - name: Install release-plz for version override
-        if: inputs.version-overrides != ''
-        shell: bash
-        env:
-          RELEASE_PLZ_VERSION: ${{ inputs.release-plz-version }}
-        run: |
-          cargo-binstall \
-            "release-plz@${RELEASE_PLZ_VERSION}" \
-            --force \
-            --strategies=crate-meta-data,compile \
-            --no-confirm
-
-      - name: Apply release version override
-        if: inputs.version-overrides != ''
+      - name: Apply workspace version override
+        if: inputs.workspace-version != ''
         shell: bash
         working-directory: ${{ inputs.working-directory }}
         env:
-          VERSION_OVERRIDES: ${{ inputs.version-overrides }}
+          WORKSPACE_VERSION: ${{ inputs.workspace-version }}
         run: |
-          read -r -a version_overrides <<< "$VERSION_OVERRIDES"
-          release-plz set-version "${version_overrides[@]}"
+          cargo set-version --workspace "$WORKSPACE_VERSION"
 
       - name: Run release-plz release-pr
         uses: MarcoIeni/release-plz-action@e8792575c7f2366cf6ff3ccc33ead9ace5b691c7 # v0.5.130
